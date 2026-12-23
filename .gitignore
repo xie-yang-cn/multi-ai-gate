@@ -1,0 +1,13 @@
+# Python 缓存与测试产物
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+coverage.xml
+diff_cover_report.html
+
+# 门禁与 CI 临时文件
+gate_log.txt
+base_requirements.txt
+untracked_files.txt
+*.log

@@ -1,0 +1,12 @@
+# 契约文件：定义 AI2 允许修改的范围和规则
+allowed_files:
+  - "src/*.py"
+  - "tests/*.py"
+
+dependency_files:
+  - "requirements.txt"
+
+test_requirements:
+  min_coverage: 80
+  forbid_weak_assertions: true
+  forbid_empty_tests: true
