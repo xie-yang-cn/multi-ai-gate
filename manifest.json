@@ -1,5 +1,5 @@
 {
   "contract.yaml": "d40f0c67694f998860f24d4da4b2f8b7b14e2e5860e8da17b46a8f5fd57eda56",
   "scripts/gate_check.sh": "2ec3198aa2f72444a3e6de4d9f8da91839aecbcd113559ecef13d49b012ac01e",
-  ".github/workflows/gate_check.yml": "25799c5737fa8d3b49b4cfb904dba3799b14b5652a7dad1a29fbf9356cef355c"
+  ".github/workflows/gate_check.yml": "584c97eeb66308da87c51c52171804efed5ca037402113ce477822b014dcdd84"
 }
