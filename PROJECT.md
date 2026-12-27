@@ -136,15 +136,29 @@
 - [x] **首次 CI 运行验证**（PR #3 / commit `377bc4b` → `a974d80`；Actions run `52162783447`，job `161299381641` 全绿 succeeded in 20s，`4 passed`，增量覆盖率 100%）← **已突破**
 - [x] **首个全绿业务 PR #3 合入 main `841f0eb`**（新增 `src/calculator.py:multiply` 与 3 个测试；本地以 `BASE_COMMIT=73d06f0` 复跑 `gate_check.sh` 退出码 0）
 - [ ] 配置分支保护三项（required status checks `gate-check` / Code Owners / 禁止 bypass）
+- [x] **5 个对抗小任务实测（PR #6–#10）**：弱断言/范围外/依赖变更均按预期红；空测试单行正则放行（已证实已知边界）；证据包完整性验证通过（6 个文件齐全，`if: always()` 生效）。暴露 2 个待修缺陷：① 追加代码时 flake8 E302 先于语义检查触发，掩盖真实原因；② `gate_check.sh:10` 打印 `Base Commit: origin/main` 而非真实 `BASE_COMMIT`（日志显示误导，实际基准正确）。
 - [ ] 主控 Agent（AI1）原型：对话→出契约→独立终审
 - [ ] 执行 Agent 接入：在 baseline-green 分支上写第一个功能
 
 ### 下一步（从全绿基线继续）
 
 1. 配置分支保护三项（需 Team 组织账号才能强制执行 Rulesets），把 `gate-check` 设为 main 的 required status check。
-2. 用 5 个对抗小任务实测门禁拦截能力（改 CI/manifest、改依赖、弱断言、空测试、超范围文件），验证「不合格代码必须变红」。
-3. 进入主控 Agent（AI1）原型：对话→出契约→独立终审；执行 Agent 接入后按完整流水线跑第一个真实功能。
-4. 历史参考：PR #2（信任根基线）、PR #4（CRLF 修复）、PR #5（requirements 恢复）、PR #3（全绿业务 PR）均已合入 main `841f0eb`；`.memsearch/PR描述草稿.md` 为 PR #2 的草稿，已完成使命。
+2. 修复对抗实测暴露的两个门禁缺陷：把 `scripts/gate_check.sh` 的测试弱化检查提到 flake8 之前（或至少让 `E302` 不遮蔽语义拦截原因），并修正 `gate_check.sh:10` 的日志文案为真实 `$BASE_COMMIT`；注意改动核心文件须同步重算 `manifest.json` 并走 PR 合入。
+3. 补强空测试检测：当前 `scripts/gate_check.sh:72` 单行正则 `^\+.*def\s+test_\w+\s*\(\s*\)\s*:\s*pass` 拦不住带缩进/多行体的空测试，留待 AI1 终审补语义层或用 AST 解析 diff。
+4. 进入主控 Agent（AI1）原型：对话→出契约→独立终审；执行 Agent 接入后按完整流水线跑第一个真实功能。
+5. 历史参考：PR #2（信任根基线）、PR #3（全绿业务 PR，main `841f0eb`）、PR #4（CRLF 修复）、PR #5（requirements 恢复）均已合入；对抗实测 PR #6–#10 保留为验证证据，不合并；`.memsearch/PR描述草稿.md` 为 PR #2 的草稿，已完成使命。
+
+### 对抗实测明细（2026-12-28，基线 `3d8e826`）
+
+| PR | 分支 / 注入内容 | gate-check | 实际拦截点 |
+| --- | --- | --- | --- |
+| #6 | `adv/weak-assert`：`assert len([1,2,3]) >= 0` | 失败（预期） | 第 4 步「测试弱化检查」`错误：检测到新增的弱断言 (assert len(...) >= 0)`；首跑因 flake8 E302 先失败，补空行后暴露真实原因 |
+| #7 | `adv/empty-test`：`def test_empty_gate(): pass` | **通过（漏拦）** | 补空行过 E302 后第 4 步放行——已证实「单行正则不够」的已知边界 |
+| #8 | `adv/out-of-scope`：新增 `docs/notes.md` | 失败（预期） | 第 1 步 `错误：修改了未授权文件: docs/notes.md` |
+| #9 | `adv/dependency-change`：`requirements.txt` 加 `six==1.16.0` | 失败（预期） | 第 1 步 `错误：修改了禁止/依赖文件: requirements.txt` |
+| #10 | `adv/evidence-baseline`：干净业务变更（无空行/有 `triple` 导入，首跑修格式后） | 失败（构造瑕疵，非门禁漏拦） | 首跑 `E302`+`F821 undefined name 'triple'`（追加 `test_triple` 时漏 import）；证据包 6 文件齐全，验证 `if: always()` 与 diff 采集有效 |
+
+证据包清单（`ai1-evidence-package` artifact，`if: always()` 失败也上传）：`gate_log.txt`、`business_diff.txt`、`test_diff.txt`、`changed_files.txt`、`ci_exit_code.txt`、`untracked_files.txt`。Artifact 下载链接示例：`https://github.com/xie-yang-cn/multi-ai-gate/actions/runs/52165657131/artifacts/17997549382`。
 
 ---
 
