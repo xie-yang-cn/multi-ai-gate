@@ -2,7 +2,7 @@
 
 > 本文件是「多 AI 协作」项目的跨会话记忆锚点。
 > **任何新会话 / 换任何模型，第一句话先让它读这个文件**，上下文即可恢复。
-> 最后更新：2026-12-28（依据仓库文件、git log 与 PyPI 核订；初稿整理自会话导出全文 `AI协作场景方案-20261223041106.txt`，实测 10368 行 / 310,922 字符 / 450,901 字节，UTF-8，PowerShell .NET 口径；该导出不含其后会话内容。2026-12-25 已判读原会话导出截图 25 张——txt/PDF 导出均不含图片，直链取自千问分享页——增量补录进 §1/§6/§7/§8；2026-12-27 Codex 桌面端按开工提示词完成 CI 信任根加固并推送两个 commit，§6/§7 已同步）
+> 最后更新：2026-12-28（依据仓库文件、git log 与 PyPI 核订；初稿整理自会话导出全文 `AI协作场景方案-20261223041106.txt`，实测 10368 行 / 310,922 字符 / 450,901 字节，UTF-8，PowerShell .NET 口径；该导出不含其后会话内容。2026-12-25 已判读原会话导出截图 25 张——txt/PDF 导出均不含图片，直链取自千问分享页——增量补录进 §1/§6/§7/§8；2026-12-27 Codex 桌面端按开工提示词完成 CI 信任根加固并推送两个 commit；2026-12-28 会话已移至 `D:\DSH\多AI协同`，PROJECT.md 与 CODEX-开工包.md 入库 commit `cc898bb`，workflow 触发条件与 main 对齐 commit `5682759`）
 
 ---
 
@@ -100,12 +100,13 @@
   - `setup-python@v5`；新增 `Restore & Verify Trust Root`：比对 base/head 的 `.github/workflows/`、`manifest.json`、`scripts/gate_check.sh`、`scripts/generate_manifest.py`、`contract.yaml`，有改动则 `exit 1`，否则从 base 恢复；
   - Install dependencies 从 base 读 requirements.txt 并锁 `diff-cover==9.2.1`、`flake8==7.0.0`；
   - `Run Gate Check` **已去掉 `continue-on-error: true`**，保留 `Generate/Upload AI1 Evidence Package` 的 `if: always()`，`upload-artifact@v4`；`Check Gate Result` 仍按 `steps.gate.outcome == failure` 退出 1；
-  - `manifest.json` 中 `.github/workflows/gate_check.yml` 哈希已重算为 `584c97eeb66308da87c51c52171804efed5ca037402113ce477822b014dcdd84`，与磁盘文件 SHA256 逐字一致（contract.yaml `d40f0c67…`、gate_check.sh `2ec3198a…` 亦一致）。
+   - 2026-12-28 commit `5682759` 把 `on: pull_request_target` 改回 `on: pull_request`（与 main 的 `b8505b0` 对齐，避免 PR 事件不匹配导致 0 runs），`manifest.json` 中 `.github/workflows/gate_check.yml` 哈希重算为 `5989b30bce5f21ac5d28bb05f38ed9ba9aac56c23ef6a09ab61a49f441675c92`，与磁盘文件 SHA256 逐字一致（contract.yaml `d40f0c67…`、gate_check.sh `2ec3198a…` 亦一致）。
 - **截图核对**：2026-12-25 已用原会话导出截图中的 gate_check.yml 编辑器全文截图逐字核对基线版（含 `continue-on-error: true`、`ail-evidence-package` 拼写、`BASE_COMMIT=origin/main`）；该截图对应历史版本，非当前加固版。
 - **⚠ 仍未落地项**：
    1. 分支保护三项尚未配置（Require status checks 勾选 `gate-check`、Require review from Code Owners、Do not allow bypassing）。
-   2. **首次 CI 真实运行尚未发生**：`pull_request_target` + Verify/Restore 只做了静态核对，必须由人开 PR 跑出真实 Actions 日志才算验证。
-   3. `Generate AI1 Evidence Package` 仍沿用 `git diff origin/main HEAD`，在 `pull_request_target` 下检出的是 head.sha 的 detached HEAD，首跑时需核对 `origin/main` 是否存在及 diff 是否指向正确基准。
+    2. **首次 CI 真实运行尚未发生**：Verify/Restore 只做了静态核对，必须由人开 PR 跑出真实 Actions 日志才算验证。
+    3. `Generate AI1 Evidence Package` 与 `Run Gate Check` 仍沿用 `origin/main`，而 `Restore & Verify Trust Root` / `Install dependencies` 用 `${{ github.event.pull_request.base.sha }}`，两套基准不一致；统一为 `BASE_SHA` 是下一轮待修项。
+    4. `scripts/gate_check.sh:21,27` 引用 `dependency_files` / `allowed_files` 两个未定义数组（契约实际在 `contract.yaml`），需让门禁真正解析 YAML；`project` 当前无 `src/` `tests/` 业务代码，业务 PR 前需先补最小骨架。
 
 ---
 
@@ -128,6 +129,8 @@
 - [x] Gate Check workflow 已被 GitHub 识别（已注册）
 - [x] `requirements.txt` 补交（commit `3aa3f37`，Codex 桌面端）
 - [x] CI 信任根加固 + 去 `continue-on-error`（commit `dcf25c7`，Codex 桌面端；manifest.json 哈希已重算并逐字核对）
+- [x] 跨会话记忆锚点 PROJECT.md + CODEX-开工包.md 入库（commit `cc898bb`）
+- [x] workflow 触发条件与 main 对齐 `on: pull_request` + 同步 manifest 哈希（commit `5682759`）
 - [ ] **首次 CI 运行验证**（开 PR 让 workflow 跑第一次）← 卡在这一步
 - [ ] 配置分支保护三项（required status checks `gate-check` / Code Owners / 禁止 bypass）
 - [ ] 主控 Agent（AI1）原型：对话→出契约→独立终审
@@ -137,10 +140,10 @@
 
 1. 开 PR 让 workflow 跑第一次：
    `https://github.com/xie-yang-cn/multi-ai-gate/compare/main...feat/baseline-green`
-   标题建议：`chore: establish CI gate baseline`
-2. **0 runs 不是故障**：workflow 只监听 `pull_request_target`→main，必须开 PR 才触发；引入 workflow 的那次 push 不会被自己触发，属正常。
-3. 跑完看四件事：`Restore & Verify Trust Root` 是否通过、`Run Gate Check` step 状态、`Generate/Upload AI1 Evidence Package` artifact（`ci_exit_code.txt`、`changed_files.txt` 是否混入测试产物）、以及 `Check Gate Result` 与整个 job 结论（现在已无 `continue-on-error`，失败应真实变红）。
-4. 特别核对 `Generate AI1 Evidence Package` 中 `origin/main` 与 `git diff` 基准是否正确（见 §6 未落地项 3）；本次无实际业务代码改动，diff-cover 可能跳过或报「找不到基准」——目的主要是验证 workflow 本身与信任根能否跑通。
+   标题与正文直接从 `.memsearch/PR描述草稿.md` 复制（该文件在 `.gitignore` 内，不进版本库）。
+2. **这次 CI 预期是红的**：`Restore & Verify Trust Root` 会检测到本 PR 修改了 `.github/workflows/gate_check.yml` 与 `manifest.json` 并 `exit 1`，这恰是加固版信任根生效的证明；跑完把 Actions 日志发回即可。
+3. 跑完看四件事：Actions 是否触发、`Restore & Verify Trust Root` 是否按预期拦下核心文件变更、`Generate/Upload AI1 Evidence Package` artifact 内容、`Check Gate Result` 与整个 job 结论。
+4. 下一轮（在通过信任根校验的业务 PR 中）统一 `BASE_SHA`、让 `gate_check.sh` 真读 `contract.yaml`，并补 `src/` `tests/` 最小骨架后验证全绿。
 
 ---
 
