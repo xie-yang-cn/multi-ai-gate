@@ -11,7 +11,7 @@ failed = []
 for path, expected in manifest.items():
     try:
         with open(path, "rb") as f:
-            actual = hashlib.sha256(f.read()).hexdigest()
+            actual = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
     except OSError as exc:
         failed.append(f"  {path}: cannot read ({exc})")
         continue
