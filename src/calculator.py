@@ -11,3 +11,8 @@ def divide(numerator: int, denominator: int) -> float:
     if denominator == 0:
         raise ValueError("denominator must not be zero")
     return numerator / denominator
+
+
+def multiply(left: int, right: int) -> int:
+    """Return the product of two integers."""
+    return left * right
