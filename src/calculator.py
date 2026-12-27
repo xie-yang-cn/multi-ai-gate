@@ -1,0 +1,13 @@
+"""Minimal business module for validating the CI gate pipeline."""
+
+
+def add(left: int, right: int) -> int:
+    """Return the sum of two integers."""
+    return left + right
+
+
+def divide(numerator: int, denominator: int) -> float:
+    """Divide two integers, rejecting a zero denominator."""
+    if denominator == 0:
+        raise ValueError("denominator must not be zero")
+    return numerator / denominator
