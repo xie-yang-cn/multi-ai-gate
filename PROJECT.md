@@ -62,7 +62,7 @@
 
 - **契约自哈希悖论**：把 `contract_hash` 写进 contract.yaml 自身永远校验不过（哈希值改变文件内容）。→ 哈希剥离到**外部 manifest.json**。
 - **PR 内自洽篡改洞**：若 CI 跑 PR 自带的 gate_check.sh/manifest，AI2 可在同一 PR 同时改契约+manifest+门禁使三者哈希自洽蒙混过关。→ **CI 必须从受保护的 main 分支读取 manifest/gate**，或在第一步校验这些可信文件与 base 完全一致，不一致直接 fail。
-- **CODEOWNERS 不是安全边界**：它只在合并时通知，不阻止 PR 检查阶段。→ 必须开**分支保护**：Require pull request reviews + Require review from Code Owners + Do not allow bypassing；并限制 AI2 token 权限（不能 push 受保护分支）。
+- **CODEOWNERS 不是安全边界**：它只在合并时通知，不阻止 PR 检查阶段。→ 必须开**分支保护**：Require status checks（`gate-check`）+ Require review from Code Owners + Do not allow bypassing；并限制 AI2 token 权限（不能 push 受保护分支）。**单人维护者的实操注意**：若同时开启「禁止 bypass」与「要求人工审批」，本人无法批准自己的 PR 会把自己锁在外面；可选方案是 Required approvals 设 0（只保留状态检查+禁止绕过）、保留一个可绕过账号、或由独立 AI1 终审账号担任审批者。另：经典分支保护中的「Restrict who can push to matching branches」是组织账户专属，Pro 个人版不含，但上述三条核心规则 Pro 均支持。
 - **.ai_state.json 重试计数**：放在工作区 AI2 可改，熔断可绕过。→ 状态由**编排器/CI 维护**，AI2 只读。
 - **manifest 签名**：GPG/HMAC 验签；最低要求「manifest 只能从 main 读、PR 不能改」。
 
