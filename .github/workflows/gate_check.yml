@@ -2,27 +2,44 @@ name: Gate Check
 on:
   pull_request:
     branches: [ main ]
+permissions:
+  contents: read
 jobs:
   gate-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.10'
+      - name: Restore & Verify Trust Root
+        run: |
+          BASE_SHA=${{ github.event.pull_request.base.sha }}
+          HEAD_SHA=${{ github.event.pull_request.head.sha }}
+          CHANGED_CORE=$(git diff --name-only $BASE_SHA $HEAD_SHA -- .github/workflows/ manifest.json scripts/gate_check.sh scripts/generate_manifest.py contract.yaml)
+          if [ -n "$CHANGED_CORE" ]; then
+            echo "错误：PR 修改了核心信任文件："
+            echo "$CHANGED_CORE"
+            exit 1
+          fi
+          git checkout $BASE_SHA -- .github/workflows/ manifest.json scripts/gate_check.sh scripts/generate_manifest.py contract.yaml
+          echo "信任根校验与恢复完成"
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
-          pip install diff-cover==9.2.1 flake8==7.0.0 pytest-cov
+          BASE_SHA=${{ github.event.pull_request.base.sha }}
+          git show $BASE_SHA:requirements.txt > base_requirements.txt
+          pip install -r base_requirements.txt
+          pip install diff-cover==9.2.1 flake8==7.0.0
       - name: Run Gate Check
         id: gate
         run: |
           echo "BASE_COMMIT=origin/main" >> $GITHUB_ENV
           bash scripts/gate_check.sh
-        continue-on-error: true
       - name: Generate AI1 Evidence Package
         if: always()
         run: |
@@ -35,7 +52,7 @@ jobs:
           git ls-files --others --exclude-standard > ai1-evidence-package/untracked_files.txt || true
       - name: Upload AI1 Evidence Package
         if: always()
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: ai1-evidence-package
           path: ai1-evidence-package/
