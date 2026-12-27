@@ -16,3 +16,6 @@ def divide(numerator: int, denominator: int) -> float:
 def multiply(left: int, right: int) -> int:
     """Return the product of two integers."""
     return left * right
+
+def triple(value: int) -> int:
+    return value * 3
