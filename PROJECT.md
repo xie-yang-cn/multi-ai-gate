@@ -136,7 +136,7 @@
 - [x] **首次 CI 运行验证**（PR #3 / commit `377bc4b` → `a974d80`；Actions run `52162783447`，job `161299381641` 全绿 succeeded in 20s，`4 passed`，增量覆盖率 100%）← **已突破**
 - [x] **首个全绿业务 PR #3 合入 main `841f0eb`**（新增 `src/calculator.py:multiply` 与 3 个测试；本地以 `BASE_COMMIT=73d06f0` 复跑 `gate_check.sh` 退出码 0）
 - [ ] 配置分支保护三项（required status checks `gate-check` / Code Owners / 禁止 bypass）
-- [x] **5 个对抗小任务实测（PR #6–#10）**：弱断言/范围外/依赖变更均按预期红；空测试单行正则放行（已证实已知边界）；证据包上传链路已验证（6 个文件齐全，`if: always()` 生效），但「干净业务变更全绿 + 证据包完整」组合待补测。暴露待修缺陷：追加代码时 flake8 E302 先于语义检查触发，掩盖真实拦截原因；另发现 `.github/workflows/gate_check.yml:42` 在 `Run Gate Check` 同一步写 `$GITHUB_ENV` 并立即跑 `gate_check.sh`，导致本步打印 `Base Commit: origin/main`（GitHub 官方语义：创建变量的那一步读不到新值，后续步骤才可见）。
+- [x] **5 个对抗小任务实测（PR #6–#10）**：弱断言/范围外/依赖变更均按预期红；空测试单行正则放行（已证实已知边界）；证据包上传链路已验证（6 个文件齐全，`if: always()` 生效），但「干净业务变更全绿 + 证据包完整」组合待补测。暴露待修缺陷：① 追加代码时 flake8 E302 先于语义检查触发，掩盖真实拦截原因；② **真实 CI 基准 bug**：`.github/workflows/gate_check.yml:42` 在 `Run Gate Check` 同一步写 `$GITHUB_ENV` 并立即跑 `gate_check.sh`；GitHub 语义是「创建变量的那一步读不到新值」，故本步 `$BASE_COMMIT` 为空、`$BASE_SHA` 未设置，`gate_check.sh:3` 回退到 `origin/main`，日志打印 `Base Commit: origin/main`，且第 1/4/5 步的 diff 与 `diff-cover --compare-branch` 全部以 `origin/main` 为基准。这 5 个 PR 的 base 恰好等于当时 `origin/main`（`3d8e826`），结果仍有效；但 main 前进后，base 落后的 PR 会用错基准。
 - [ ] 主控 Agent（AI1）原型：对话→出契约→独立终审
 - [ ] 执行 Agent 接入：在 baseline-green 分支上写第一个功能
 
@@ -144,7 +144,7 @@
 
 1. **补强空测试检测（最高优先，唯一实证漏拦）**：`scripts/gate_check.sh:72` 单行正则 `^\+.*def\s+test_\w+\s*\(\s*\)\s*:\s*pass` 拦不住多行空测试体，改用 AST 解析 diff（第 4 步）；#7 已证明不是理论问题。
 2. 检查顺序优化（次要，只影响报错清晰度）：把测试弱化检查提到 flake8 之前，避免 `E302` 遮蔽真实语义拦截原因。
-3. 修正 `Base Commit` 日志误导：把 `.github/workflows/gate_check.yml:42` 的 `echo "BASE_COMMIT=..." >> $GITHUB_ENV` 与 `bash scripts/gate_check.sh` 拆成两个 step，或直接传 `BASE_COMMIT="${{ github.event.pull_request.base.sha }}" bash scripts/gate_check.sh`；`scripts/gate_check.sh:10` 的 `log "Base Commit: $BASE_COMMIT"` 本身在 `b5b5727` 已正确，不要改它。
+3. 修正真实 CI 基准 bug（不只是日志文案）：把 `.github/workflows/gate_check.yml:42` 的 `echo "BASE_COMMIT=..." >> $GITHUB_ENV` 与 `bash scripts/gate_check.sh` 拆成两个 step，或直接传 `BASE_COMMIT="${{ github.event.pull_request.base.sha }}" bash scripts/gate_check.sh`；`scripts/gate_check.sh:3` 与 `:10` 在 `b5b5727` 已正确，不要改脚本第 10 行。
 4. 补跑一个真正全绿的干净业务 PR，验证「门禁不误伤 + 证据包完整」组合（#10 因测试漏 `import triple` 失败，未验证该组合）。
 5. 配置分支保护三项（需 Team 组织账号才能强制执行 Rulesets），把 `gate-check` 设为 main 的 required status check。
 6. 进入主控 Agent（AI1）原型：对话→出契约→独立终审；执行 Agent 接入后按完整流水线跑第一个真实功能。
@@ -176,7 +176,7 @@
 - **会话隔离 ≠ 记忆容量**：模型每个会话是独立上下文，跨会话/换实例都「失忆」——所以必须有外部记忆锚点（本文件），而非指望模型记住。
 - **导出格式选 txt**：对比 word/pdf/txt/json 后选 txt（纯文本零损耗、无结构噪音）；图片会丢，关键截图需单独补发。
 - **AI 自述「已修复」不可信，必须逐字 diff 核对**：测试弱化检查正则的 `$` 锚点问题，AI 曾连续 5 轮回复声称「已彻底移除」（导出 txt L4552/L4930/L5262/L5594/L6262 五次自述），实际代码未变，每轮都被下一轮逐字核对推翻（txt L4558/L4937/L5268/L5600/L6268），最终靠人工逐字比对 + `grep -n '\$' scripts/gate_check.sh`（txt L6628）才定位修掉。教训：验证「已修复」只认代码 diff 与工具输出，不认 AI 口头确认。
-- **GitHub Actions `$GITHUB_ENV` 同 step 不可见**：`.github/workflows/gate_check.yml:42` 在 `Run Gate Check` 同一步写 `BASE_COMMIT` 到 `$GITHUB_ENV` 又立刻执行 `bash scripts/gate_check.sh`，runner 只在该步结束后注入新变量，本步 `$BASE_COMMIT` 仍为空、回退 `origin/main`，日志打印 `Base Commit: origin/main`（而 workflow `:42` 实际已写 `BASE_COMMIT=3d8e826...` 供后续步骤使用，基准本身没错）。官方语义见 [GitHub workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-environment-variable)："The step that creates or updates the environment variable does not have access to the new value, but all subsequent steps in a job will have access." 注意 `scripts/gate_check.sh:10` 的 `log "Base Commit: $BASE_COMMIT"` 在 `b5b5727` 已正确，别误改脚本第 10 行。
+- **GitHub Actions `$GITHUB_ENV` 同 step 不可见**：`.github/workflows/gate_check.yml:42` 在 `Run Gate Check` 同一步写 `BASE_COMMIT` 到 `$GITHUB_ENV` 又立刻执行 `bash scripts/gate_check.sh`，runner 只在该步结束后注入新变量，本步 `$BASE_COMMIT` 仍为空且 `BASE_SHA` 未设置，`gate_check.sh:3` 回退 `origin/main`——所以真机日志（如 run `52165656030`/`52165657131` step 6）确实打印 `Base Commit: origin/main`，同时第 1/4/5 步也真的用 `origin/main` 做基准，不只是文案问题。官方语义见 [GitHub workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-environment-variable)："The step that creates or updates the environment variable does not have access to the new value, but all subsequent steps in a job will have access." 排查这类问题必须看真实 Actions 日志：只看本地 `scripts/gate_check.sh:10`（在 `b5b5727` 已正确）会误判为「过期结论」，只看日志又容易误改脚本第 10 行。
 - **AI 不能代替人触发真实 CI**：原会话末尾 AI 坦承「无法直接连接 GitHub 仓库去触发真实的 Actions 运行」，所贴「试跑日志」与「模拟 Artifact 文件列表」全部是沙盒内逻辑推演的模拟产物（导出 txt L7456-L7521），不能作为门禁验证证据；首次 CI 运行必须由人开 PR 完成（对应 §7 首个未勾选项）。
 - **PAT 推 CI 文件必须带 `workflow` scope**：GitHub 明确拒绝 PAT 创建/更新 `.github/workflows/*`（报错原文见 §7 认证演进），勾 `workflow` scope 或改用 SSH 均可解。
 - **GitHub 443 修复链与噪音**：修复过程曾借助 hosts 映射 + FastGithub（后续 DSH「清理hosts中GitHub映射」会话已删除 hosts 备份、未动 FastGithub/DNS）；推送时的 `system-commandline-sentinel-files ... is denied` 是沙箱环境噪音，不阻断推送，勿据此误判失败。
