@@ -8,12 +8,16 @@ FILES_TO_HASH = [
     ".github/workflows/gate_check.yml"
 ]
 
+def normalize_newlines(content: bytes) -> bytes:
+    """Normalize CRLF to LF so Windows checkouts and CI (LF) agree."""
+    return content.replace(b"\r\n", b"\n")
+
 def generate_manifest():
     manifest = {}
     for file_path in FILES_TO_HASH:
         if os.path.exists(file_path):
             with open(file_path, "rb") as f:
-                file_hash = hashlib.sha256(f.read()).hexdigest()
+                file_hash = hashlib.sha256(normalize_newlines(f.read())).hexdigest()
                 manifest[file_path] = file_hash
     
     with open("manifest.json", "w") as f:
