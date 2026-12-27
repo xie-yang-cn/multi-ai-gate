@@ -104,7 +104,7 @@
   - `manifest.json` 中 `.github/workflows/gate_check.yml` 哈希已重算为 `584c97eeb66308da87c51c52171804efed5ca037402113ce477822b014dcdd84`，与磁盘文件 SHA256 逐字一致（contract.yaml `d40f0c67…`、gate_check.sh `2ec3198a…` 亦一致）。
 - **截图核对**：2026-12-25 已用原会话导出截图中的 gate_check.yml 编辑器全文截图逐字核对基线版（含 `continue-on-error: true`、`ail-evidence-package` 拼写、`BASE_COMMIT=origin/main`）；该截图对应历史版本，非当前加固版。
 - **⚠ 仍未落地项**：
-   1. 分支保护三项尚未配置（Require status checks 勾选 `gate-check`、Require review from Code Owners、Do not allow bypassing）。GitHub Free 私有仓库无 Rulesets 强制执行，需 Team 组织账号才能强制保护 main。
+   1. 分支保护三项尚未配置（Require status checks 勾选 `gate-check`、Require review from Code Owners、Do not allow bypassing）。**GitHub Free 个人账户的私有仓库不会强制执行**分支保护 / Rulesets（表单可勾，但页面提示 "Your rules won't be enforced on this private repository until you move to a GitHub Team or Enterprise organization account."）；实测 `github.com/account/upgrade` 表明升级 **GitHub Pro（$48/年）** 即包含 `Protected branches in private repos`、`Required reviewers in private repos`、`Code owners in private repos`，不必非要 Team 组织账号。
    2. ~~首次 CI 真实运行尚未发生~~ **已完成**：PR #3 run `52162783447` 全绿（见 §7）。
    3. ~~`origin/main` 两套基准隐患~~ **已消除**：`BASE_COMMIT` 与证据包 diff 统一用 `${{ github.event.pull_request.base.sha }}`。
 
@@ -146,7 +146,7 @@
 2. 检查顺序优化（次要，只影响报错清晰度）：把测试弱化检查提到 flake8 之前，避免 `E302` 遮蔽真实语义拦截原因。
 3. 修正真实 CI 基准 bug（不只是日志文案）：把 `.github/workflows/gate_check.yml:42` 的 `echo "BASE_COMMIT=..." >> $GITHUB_ENV` 与 `bash scripts/gate_check.sh` 拆成两个 step，或直接传 `BASE_COMMIT="${{ github.event.pull_request.base.sha }}" bash scripts/gate_check.sh`；`scripts/gate_check.sh:3` 与 `:10` 在 `b5b5727` 已正确，不要改脚本第 10 行。
 4. 补跑一个真正全绿的干净业务 PR，验证「门禁不误伤 + 证据包完整」组合（#10 因测试漏 `import triple` 失败，未验证该组合）。
-5. 配置分支保护三项（需 Team 组织账号才能强制执行 Rulesets），把 `gate-check` 设为 main 的 required status check。
+5. 配置分支保护三项（GitHub Free 私有仓库不强制执行；先升级 GitHub Pro $48/年，或迁到 Team/Enterprise 组织），把 `gate-check` 设为 main 的 required status check，并实测绕过提交被拒。
 6. 进入主控 Agent（AI1）原型：对话→出契约→独立终审；执行 Agent 接入后按完整流水线跑第一个真实功能。
 7. 历史参考：PR #2（信任根基线）、PR #3（全绿业务 PR，main `841f0eb`）、PR #4（CRLF 修复）、PR #5（requirements 恢复）均已合入；对抗实测 PR #6–#10 保留为验证证据，不合并；`.memsearch/PR描述草稿.md` 为 PR #2 的草稿，已完成使命。
 
