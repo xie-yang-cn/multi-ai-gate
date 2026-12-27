@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.calculator import add, divide  # noqa: E402
+from src.calculator import add, divide, multiply  # noqa: E402
 
 
 def test_add():
@@ -23,3 +23,9 @@ def test_divide():
 def test_divide_by_zero():
     with pytest.raises(ValueError):
         divide(1, 0)
+
+
+def test_multiply():
+    assert multiply(3, 4) == 12
+    assert multiply(-3, 4) == -12
+    assert multiply(0, 7) == 0
