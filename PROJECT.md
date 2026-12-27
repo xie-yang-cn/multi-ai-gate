@@ -136,17 +136,21 @@
 - [x] **首次 CI 运行验证**（PR #3 / commit `377bc4b` → `a974d80`；Actions run `52162783447`，job `161299381641` 全绿 succeeded in 20s，`4 passed`，增量覆盖率 100%）← **已突破**
 - [x] **首个全绿业务 PR #3 合入 main `841f0eb`**（新增 `src/calculator.py:multiply` 与 3 个测试；本地以 `BASE_COMMIT=73d06f0` 复跑 `gate_check.sh` 退出码 0）
 - [ ] 配置分支保护三项（required status checks `gate-check` / Code Owners / 禁止 bypass）
-- [x] **5 个对抗小任务实测（PR #6–#10）**：弱断言/范围外/依赖变更均按预期红；空测试单行正则放行（已证实已知边界）；证据包完整性验证通过（6 个文件齐全，`if: always()` 生效）。暴露 2 个待修缺陷：① 追加代码时 flake8 E302 先于语义检查触发，掩盖真实原因；② `gate_check.sh:10` 打印 `Base Commit: origin/main` 而非真实 `BASE_COMMIT`（日志显示误导，实际基准正确）。
+- [x] **5 个对抗小任务实测（PR #6–#10）**：弱断言/范围外/依赖变更均按预期红；空测试单行正则放行（已证实已知边界）；证据包上传链路已验证（6 个文件齐全，`if: always()` 生效），但「干净业务变更全绿 + 证据包完整」组合待补测。暴露待修缺陷：追加代码时 flake8 E302 先于语义检查触发，掩盖真实拦截原因；另发现 `.github/workflows/gate_check.yml:42` 在 `Run Gate Check` 同一步写 `$GITHUB_ENV` 并立即跑 `gate_check.sh`，导致本步打印 `Base Commit: origin/main`（GitHub 官方语义：创建变量的那一步读不到新值，后续步骤才可见）。
 - [ ] 主控 Agent（AI1）原型：对话→出契约→独立终审
 - [ ] 执行 Agent 接入：在 baseline-green 分支上写第一个功能
 
 ### 下一步（从全绿基线继续）
 
-1. 配置分支保护三项（需 Team 组织账号才能强制执行 Rulesets），把 `gate-check` 设为 main 的 required status check。
-2. 修复对抗实测暴露的两个门禁缺陷：把 `scripts/gate_check.sh` 的测试弱化检查提到 flake8 之前（或至少让 `E302` 不遮蔽语义拦截原因），并修正 `gate_check.sh:10` 的日志文案为真实 `$BASE_COMMIT`；注意改动核心文件须同步重算 `manifest.json` 并走 PR 合入。
-3. 补强空测试检测：当前 `scripts/gate_check.sh:72` 单行正则 `^\+.*def\s+test_\w+\s*\(\s*\)\s*:\s*pass` 拦不住带缩进/多行体的空测试，留待 AI1 终审补语义层或用 AST 解析 diff。
-4. 进入主控 Agent（AI1）原型：对话→出契约→独立终审；执行 Agent 接入后按完整流水线跑第一个真实功能。
-5. 历史参考：PR #2（信任根基线）、PR #3（全绿业务 PR，main `841f0eb`）、PR #4（CRLF 修复）、PR #5（requirements 恢复）均已合入；对抗实测 PR #6–#10 保留为验证证据，不合并；`.memsearch/PR描述草稿.md` 为 PR #2 的草稿，已完成使命。
+1. **补强空测试检测（最高优先，唯一实证漏拦）**：`scripts/gate_check.sh:72` 单行正则 `^\+.*def\s+test_\w+\s*\(\s*\)\s*:\s*pass` 拦不住多行空测试体，改用 AST 解析 diff（第 4 步）；#7 已证明不是理论问题。
+2. 检查顺序优化（次要，只影响报错清晰度）：把测试弱化检查提到 flake8 之前，避免 `E302` 遮蔽真实语义拦截原因。
+3. 修正 `Base Commit` 日志误导：把 `.github/workflows/gate_check.yml:42` 的 `echo "BASE_COMMIT=..." >> $GITHUB_ENV` 与 `bash scripts/gate_check.sh` 拆成两个 step，或直接传 `BASE_COMMIT="${{ github.event.pull_request.base.sha }}" bash scripts/gate_check.sh`；`scripts/gate_check.sh:10` 的 `log "Base Commit: $BASE_COMMIT"` 本身在 `b5b5727` 已正确，不要改它。
+4. 补跑一个真正全绿的干净业务 PR，验证「门禁不误伤 + 证据包完整」组合（#10 因测试漏 `import triple` 失败，未验证该组合）。
+5. 配置分支保护三项（需 Team 组织账号才能强制执行 Rulesets），把 `gate-check` 设为 main 的 required status check。
+6. 进入主控 Agent（AI1）原型：对话→出契约→独立终审；执行 Agent 接入后按完整流水线跑第一个真实功能。
+7. 历史参考：PR #2（信任根基线）、PR #3（全绿业务 PR，main `841f0eb`）、PR #4（CRLF 修复）、PR #5（requirements 恢复）均已合入；对抗实测 PR #6–#10 保留为验证证据，不合并；`.memsearch/PR描述草稿.md` 为 PR #2 的草稿，已完成使命。
+
+改动 `scripts/gate_check.sh` / `.github/workflows/gate_check.yml` 等核心文件后必须同步重算 `manifest.json` 并走 PR 合入（PR 修改核心文件时 `Restore & Verify Trust Root` 会直接拒绝）。
 
 ### 对抗实测明细（2026-12-28，基线 `3d8e826`）
 
@@ -156,7 +160,7 @@
 | #7 | `adv/empty-test`：`def test_empty_gate(): pass` | **通过（漏拦）** | 补空行过 E302 后第 4 步放行——已证实「单行正则不够」的已知边界 |
 | #8 | `adv/out-of-scope`：新增 `docs/notes.md` | 失败（预期） | 第 1 步 `错误：修改了未授权文件: docs/notes.md` |
 | #9 | `adv/dependency-change`：`requirements.txt` 加 `six==1.16.0` | 失败（预期） | 第 1 步 `错误：修改了禁止/依赖文件: requirements.txt` |
-| #10 | `adv/evidence-baseline`：干净业务变更（无空行/有 `triple` 导入，首跑修格式后） | 失败（构造瑕疵，非门禁漏拦） | 首跑 `E302`+`F821 undefined name 'triple'`（追加 `test_triple` 时漏 import）；证据包 6 文件齐全，验证 `if: always()` 与 diff 采集有效 |
+| #10 | `adv/evidence-baseline`：干净业务变更（首跑修格式后） | 失败（构造瑕疵，非门禁漏拦） | 首跑 `E302`+`F821 undefined name 'triple'`（追加 `test_triple` 时漏 import）；证据包 6 文件齐全，仅验证 `if: always()` 与上传链路，**未验证「全绿 + 证据包完整」组合，待补测** |
 
 证据包清单（`ai1-evidence-package` artifact，`if: always()` 失败也上传）：`gate_log.txt`、`business_diff.txt`、`test_diff.txt`、`changed_files.txt`、`ci_exit_code.txt`、`untracked_files.txt`。Artifact 下载链接示例：`https://github.com/xie-yang-cn/multi-ai-gate/actions/runs/52165657131/artifacts/17997549382`。
 
@@ -172,6 +176,7 @@
 - **会话隔离 ≠ 记忆容量**：模型每个会话是独立上下文，跨会话/换实例都「失忆」——所以必须有外部记忆锚点（本文件），而非指望模型记住。
 - **导出格式选 txt**：对比 word/pdf/txt/json 后选 txt（纯文本零损耗、无结构噪音）；图片会丢，关键截图需单独补发。
 - **AI 自述「已修复」不可信，必须逐字 diff 核对**：测试弱化检查正则的 `$` 锚点问题，AI 曾连续 5 轮回复声称「已彻底移除」（导出 txt L4552/L4930/L5262/L5594/L6262 五次自述），实际代码未变，每轮都被下一轮逐字核对推翻（txt L4558/L4937/L5268/L5600/L6268），最终靠人工逐字比对 + `grep -n '\$' scripts/gate_check.sh`（txt L6628）才定位修掉。教训：验证「已修复」只认代码 diff 与工具输出，不认 AI 口头确认。
+- **GitHub Actions `$GITHUB_ENV` 同 step 不可见**：`.github/workflows/gate_check.yml:42` 在 `Run Gate Check` 同一步写 `BASE_COMMIT` 到 `$GITHUB_ENV` 又立刻执行 `bash scripts/gate_check.sh`，runner 只在该步结束后注入新变量，本步 `$BASE_COMMIT` 仍为空、回退 `origin/main`，日志打印 `Base Commit: origin/main`（而 workflow `:42` 实际已写 `BASE_COMMIT=3d8e826...` 供后续步骤使用，基准本身没错）。官方语义见 [GitHub workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-environment-variable)："The step that creates or updates the environment variable does not have access to the new value, but all subsequent steps in a job will have access." 注意 `scripts/gate_check.sh:10` 的 `log "Base Commit: $BASE_COMMIT"` 在 `b5b5727` 已正确，别误改脚本第 10 行。
 - **AI 不能代替人触发真实 CI**：原会话末尾 AI 坦承「无法直接连接 GitHub 仓库去触发真实的 Actions 运行」，所贴「试跑日志」与「模拟 Artifact 文件列表」全部是沙盒内逻辑推演的模拟产物（导出 txt L7456-L7521），不能作为门禁验证证据；首次 CI 运行必须由人开 PR 完成（对应 §7 首个未勾选项）。
 - **PAT 推 CI 文件必须带 `workflow` scope**：GitHub 明确拒绝 PAT 创建/更新 `.github/workflows/*`（报错原文见 §7 认证演进），勾 `workflow` scope 或改用 SSH 均可解。
 - **GitHub 443 修复链与噪音**：修复过程曾借助 hosts 映射 + FastGithub（后续 DSH「清理hosts中GitHub映射」会话已删除 hosts 备份、未动 FastGithub/DNS）；推送时的 `system-commandline-sentinel-files ... is denied` 是沙箱环境噪音，不阻断推送，勿据此误判失败。
