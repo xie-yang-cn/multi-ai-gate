@@ -31,3 +31,8 @@ def quadruple(value: int) -> int:
 def quintuple(value: int) -> int:
     """Return five times an integer."""
     return value * 5
+
+
+def sextuple(value: int) -> int:
+    """Return six times an integer."""
+    return value * 6
