@@ -36,11 +36,11 @@ jobs:
           git show $BASE_SHA:requirements.txt > base_requirements.txt
           pip install -r base_requirements.txt
           pip install diff-cover==9.2.1 flake8==7.0.0
+      - name: Export Base Commit
+        run: echo "BASE_COMMIT=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_ENV"
       - name: Run Gate Check
         id: gate
-        run: |
-          echo "BASE_COMMIT=${{ github.event.pull_request.base.sha }}" >> $GITHUB_ENV
-          bash scripts/gate_check.sh
+        run: bash scripts/gate_check.sh
       - name: Generate AI1 Evidence Package
         if: always()
         run: |
