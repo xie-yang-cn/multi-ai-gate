@@ -21,13 +21,13 @@ jobs:
         run: |
           BASE_SHA=${{ github.event.pull_request.base.sha }}
           HEAD_SHA=${{ github.event.pull_request.head.sha }}
-          CHANGED_CORE=$(git diff --name-only $BASE_SHA $HEAD_SHA -- .github/workflows/ manifest.json scripts/gate_check.sh scripts/generate_manifest.py scripts/verify_manifest.py contract.yaml)
+          CHANGED_CORE=$(git diff --name-only $BASE_SHA $HEAD_SHA -- .github/workflows/ manifest.json scripts/gate_check.sh scripts/generate_manifest.py scripts/verify_manifest.py contract.yaml ai1/)
           if [ -n "$CHANGED_CORE" ]; then
             echo "错误：PR 修改了核心信任文件："
             echo "$CHANGED_CORE"
             exit 1
           fi
-          git checkout $BASE_SHA -- .github/workflows/ manifest.json scripts/gate_check.sh scripts/generate_manifest.py scripts/verify_manifest.py contract.yaml
+          git checkout $BASE_SHA -- .github/workflows/ manifest.json scripts/gate_check.sh scripts/generate_manifest.py scripts/verify_manifest.py contract.yaml ai1/
           python scripts/verify_manifest.py
           echo "信任根校验与恢复完成"
       - name: Install dependencies

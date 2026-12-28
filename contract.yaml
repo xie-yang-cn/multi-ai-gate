@@ -11,3 +11,10 @@ test_requirements:
   min_coverage: 80
   forbid_weak_assertions: true
   forbid_empty_tests: true
+forbidden_files:
+  - ".github/workflows/*"
+  - "manifest.json"
+  - "scripts/*"
+  - "contract.yaml"
+  - "requirements.txt"
+  - "ai1/*"

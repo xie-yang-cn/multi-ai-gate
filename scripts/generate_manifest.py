@@ -5,7 +5,12 @@ import os
 FILES_TO_HASH = [
     "contract.yaml",
     "scripts/gate_check.sh",
-    ".github/workflows/gate_check.yml"
+    ".github/workflows/gate_check.yml",
+    "ai1/CONTRACT_PROMPT.md",
+    "ai1/FINAL_REVIEW_PROMPT.md",
+    "ai1/validate_contract.py",
+    "ai1/README.md",
+    "ai1/task-contract.example.yaml",
 ]
 
 def normalize_newlines(content: bytes) -> bytes:

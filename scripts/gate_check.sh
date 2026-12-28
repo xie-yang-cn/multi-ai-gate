@@ -11,7 +11,7 @@ log "Base Commit: $BASE_COMMIT"
 
 # 1. 解析契约与统一变更集（含未跟踪文件，先查 forbidden/dependency 再查 allowed）
 log "\n=== 1. 范围检查与依赖检查 ==="
-ALL_CHANGED_FILES=$( { git diff --name-only "$BASE_COMMIT" HEAD; git ls-files --others --exclude-standard; } | grep -v '^$' | grep -v '^scripts/verify_manifest.py$' | sort -u )
+ALL_CHANGED_FILES=$( { git diff --name-only "$BASE_COMMIT" HEAD; git ls-files --others --exclude-standard; } | grep -v '^$' | grep -v '^scripts/verify_manifest.py$' | grep -v '^ai1-evidence-package/' | sort -u )
 SCOPE_RESULT=$(ALL_CHANGED_FILES="$ALL_CHANGED_FILES" python - <<'PY'
 import fnmatch
 import os

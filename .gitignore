@@ -15,5 +15,10 @@ untracked_files.txt
 # DSH 会话记忆
 .memsearch/
 
+# AI1 运行证据与任务契约实例（协议本身在 ai1/ 受版本控制）
+ai1-evidence-package/
+ai1/task-contract.*.yaml
+!ai1/task-contract.example.yaml
+
 # 历史方案导出（仓库外参考资料）
 AI协作场景方案-20261223041106.txt

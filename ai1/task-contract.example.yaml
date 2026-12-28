@@ -1,0 +1,30 @@
+# 示例：AI1 产出的单次任务契约（演示用，不进入 Git 变更集）
+human_card:
+  - "要干什么：给计算器加一个「乘四」的小功能，并补上对应的检查"
+  - "能改什么：只改计算器功能文件和它的测试文件"
+  - "不准碰什么：自动检查配置、校验清单、检查脚本、规则文件和依赖清单"
+  - "怎么算做完：正数、零、负数三种情况都算对，自动检查全部通过"
+  - "干砸了怎么办：把这次改动整个撤回去，确认自动检查恢复通过"
+  - "基于哪个版本：基于刚才已合入的最新版本"
+task_id: "demo-add-quadruple"
+base_commit: "9ecacc5e216133128ced79f9da15ca50f14bb15d"
+risk_level: "low"
+max_retries: 2
+max_total_retries: 3
+goal: "为 calculator 增加 quadruple(x) 函数并返回 4*x"
+acceptance_criteria:
+  - "src/calculator.py 定义 quadruple(x)，返回 4 * x"
+  - "tests/test_calculator.py 新增 test_quadruple，覆盖正数、0、负数"
+  - "pytest 全绿且 diff-cover 增量覆盖率 >= 80%"
+allowed_files:
+  - "src/calculator.py"
+  - "tests/test_calculator.py"
+forbidden_files:
+  - ".github/workflows/*"
+  - "manifest.json"
+  - "scripts/*"
+  - "contract.yaml"
+  - "requirements.txt"
+test_command: "pytest --cov=src --cov-report=xml"
+rollback_plan: "git revert <任务合并 commit> 或 git checkout HEAD~1 -- src/calculator.py tests/test_calculator.py；确认 gate_check.yml 全绿后再重开"
+owner_approval: true

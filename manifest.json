@@ -1,5 +1,10 @@
 {
-  "contract.yaml": "b4c9e2c4683d55991fc3bce284e0aea47e5bc95cf7a8415b4937166c4d913ce5",
-  "scripts/gate_check.sh": "efbb59c598086d16eb0e97141883277c12802fea8e9d296ca56092e5f8a2b94f",
-  ".github/workflows/gate_check.yml": "393f321d33909a4d331370dc719b653d50bcfa4350b50daee54351352045a4a4"
+  "contract.yaml": "8307aa73dd979139c4fe1a460bf5e0e9cc75c8d089715e3b094d1083cf7a5c01",
+  "scripts/gate_check.sh": "a085f33375ef2c7407fcc20266736c8588f650c64318f4c503efc22203c91899",
+  ".github/workflows/gate_check.yml": "df6e0deeda9499cf28a39d3f11d2313b00cf13547771b09cbbad8c7ae7ca7e70",
+  "ai1/CONTRACT_PROMPT.md": "d257e5489eaef65f7fab6e9d0d4395bd41c2cc5ec012a42b41e5825e06334510",
+  "ai1/FINAL_REVIEW_PROMPT.md": "728c3c462c343d1815c940fe5069efa73536a5577f7f947df3e729d37e56eb39",
+  "ai1/validate_contract.py": "d8c3196c9d1bd10d484ab44889e35887e60cc36ac8041a43b0337131f684d9cc",
+  "ai1/README.md": "5ab2329703141845eb24bd7271f6a7adb1deb82355cc99fc6b88160367edb5c5",
+  "ai1/task-contract.example.yaml": "ebcf2703152bfce004a292c3c45413c2c4b937d723047ca4c77f209979f75af8"
 }
