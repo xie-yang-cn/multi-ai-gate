@@ -7,7 +7,7 @@ human_card:
   - "干砸了怎么办：把这次改动整个撤回去，确认自动检查恢复通过"
   - "基于哪个版本：基于刚才已合入的最新版本"
 task_id: "demo-add-quadruple"
-base_commit: "72aeb956c60612f42a3f4b0bb55aec56ae6af272"
+base_commit: "d98ec7843b936ed415ce974280b4265eb260c9a4"
 risk_level: "low"
 max_retries: 2
 max_total_retries: 3
