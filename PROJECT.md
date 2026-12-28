@@ -2,7 +2,7 @@
 
 > 本文件是「多 AI 协作」项目的跨会话记忆锚点。
 > **任何新会话 / 换任何模型，第一句话先让它读这个文件**，上下文即可恢复。
-> 最后更新：2026-12-28 12:01（§6/§7 已按当日实测更新：**AST 空测试拦截在 GitHub 真机命中；干净业务 PR #12 全绿 + 证据包完整并合入 main `6751f94`**；初稿整理自会话导出全文 `AI协作场景方案-20261223041106.txt`，实测 10368 行 / 310,922 字符 / 450,901 字节，UTF-8，PowerShell .NET 口径；2026-12-25 已判读原会话导出截图 25 张——txt/PDF 导出均不含图片，直链取自千问分享页——增量补录进 §1/§6/§7/§8；2026-12-27 Codex 桌面端按开工提示词完成 CI 信任根加固）
+> 最后更新：2026-12-29 02:45（新增 **§0 六阶段总览对照表**，与早期会话进度表口径对齐并标注过时项；AI1 原型 v0 已落 `.memsearch/ai1/`，§8 补录 DSH 设置结论。前序实测：AST 空测试拦截在 GitHub 真机命中；干净业务 PR #12 全绿 + 证据包完整并合入 main `6751f94`；初稿整理自会话导出全文 `AI协作场景方案-20261223041106.txt`，实测 10368 行 / 310,922 字符 / 450,901 字节，UTF-8，PowerShell .NET 口径；2026-12-25 已判读原会话导出截图 25 张——txt/PDF 导出均不含图片，直链取自千问分享页——增量补录进 §1/§6/§7/§8；2026-12-27 Codex 桌面端按开工提示词完成 CI 信任根加固）
 
 ---
 
@@ -16,6 +16,23 @@
 > 该诉求的最早出处为千问会话「AI协作场景方案」（截图留存）：首提表述为「我想到一个场景：我和AI沟通，沟通完之后确定了方案，然后AI再去命令其他AI干活」，当时 AI 建议用 LangChain/CrewAI 搭「主控 Agent（编排器）+ 执行 Agent」架构，本项目由此发起。
 
 即典型的 **主控 Agent（Orchestrator）+ 执行 Agent** 的多智能体协作模式。CI 门禁是这套模式的「安全网」，目前是整个系统里最先落地的一环。
+
+---
+
+## 0. 六阶段总览（进度表统一口径）
+
+早期会话里的进度表把「对抗实测」和「AI1→AI2」合在第 6 格，且 12-28 上午的截图保留了「门禁三处修复待推 / AI1、AI2 未开工」的旧口径。下表为 2026-12-29 对齐后的权威口径，与 §7 逐条 checklist 一致：
+
+| 阶段 | 名称 | 状态 | 关键证据 / 当前边界 |
+|---|---|---|---|
+| 1 | 定架构规则 | ✅ | 三条铁律 + 角色分工（§2）；契约/门禁/证据包三件套（§3） |
+| 2 | 仓库与 CI 基线 | ✅ | `xie-yang-cn/multi-ai-gate`，workflow 注册、manifest 三哈希、信任根加固 |
+| 3 | 首次真实 CI 验证 | ✅ | PR #3 全绿（run `52162783447`，4 passed，增量覆盖率 100%），合入 main `841f0eb` |
+| 4 | 修门禁缺陷跑全绿 PR | ✅ | PR #4 CRLF 修复、PR #5 恢复 requirements.txt；后由 `6ce3a18` 补 AST 检测与基准修复，PR #12 全绿+证据包完整合入 `6751f94` |
+| 5 | 锁死合并边界 | ✅ | 仓库转 public + main 分支保护（PR + `gate-check` required + Do not allow bypassing；Required approvals 关，避免单人自锁），GH006 直推被拒实测 |
+| 6 | 对抗实测 → AI1 → AI2 | 🟡 | 对抗 PR #6–#10 已跑完（弱断言/空测试/越权/依赖均按预期红，AST 真机命中 run `52165656030`/`52219884798`）；**门禁三处修复已推入 main `6ce3a18`**（旧截图「待推」已过时）；**AI1 协议 v0 已完成**（`.memsearch/ai1/`，契约提示词+机器校验器+独立终审提示词，正反用例通过）；**AI2 执行接入与端到端实跑未做** |
+
+第 6 阶段剩余闭环：`AI1 出契约 → 人审批 → 执行 Agent 写第一个真实功能 → CI 全绿并产出证据包 → 独立新会话 AI1 终审 → 人拍板合并`。
 
 ---
 
@@ -142,7 +159,7 @@
 - [x] **AST 空测试拦截 GitHub 真机复核通过**：PR #7 `adv/empty-test` 合并 `origin/main` 后重跑（run `52219884798` / job `161483068853`），第 3 步「测试弱化检查」命中 `错误：检测到新增的空测试 (tests/test_calculator.py:34 test_empty_gate)！`，`Base Commit: 86685fa995e58e8c0851f318f89ad808052a8e0d`。
 - [x] **「全绿业务 PR + 证据包完整」组合实测通过**：PR #12 `feat/add-triple-clean`（`165b46a` + `a4ab539`），run `52220518154` / job `161485099586` **Success in 24s**：`Base Commit: 86685fa...`、范围/编译/AST/Lint 全通过、5 passed、diff-cover `src/calculator.py (100%)` Total 2 lines Missing 0、Artifacts 1；`gh pr merge 12 --merge` 合入 main `6751f94`（git 合并提交）。PR #12 首跑因测试文件 import 在 `sys.path.insert` 后触发 flake8 E402 失败，加 `# noqa: E402` 修正。
 - [x] **5 个对抗小任务实测（PR #6–#10）**：弱断言/范围外/依赖变更均按预期红；空测试单行正则放行（已证实已知边界）；证据包上传链路已验证（6 个文件齐全，`if: always()` 生效），但「干净业务变更全绿 + 证据包完整」组合待补测。暴露待修缺陷：① 追加代码时 flake8 E302 先于语义检查触发，掩盖真实拦截原因；② **真实 CI 基准 bug**：`.github/workflows/gate_check.yml:42` 在 `Run Gate Check` 同一步写 `$GITHUB_ENV` 并立即跑 `gate_check.sh`；GitHub 语义是「创建变量的那一步读不到新值」，故本步 `$BASE_COMMIT` 为空、`$BASE_SHA` 未设置，`gate_check.sh:3` 回退到 `origin/main`，日志打印 `Base Commit: origin/main`，且第 1/4/5 步的 diff 与 `diff-cover --compare-branch` 全部以 `origin/main` 为基准。这 5 个 PR 的 base 恰好等于当时 `origin/main`（`3d8e826`），结果仍有效；但 main 前进后，base 落后的 PR 会用错基准。
-- [ ] 主控 Agent（AI1）原型：对话→出契约→独立终审
+- [x] **AI1 主控原型 v0（`.memsearch/ai1/`，不入库）**：`CONTRACT_PROMPT.md`（对话→任务契约）、`validate_contract.py`（对照治理契约做机器校验：字段/base_commit/风险/重试/白名单子集/核心文件禁止/test_command/owner_approval）、`FINAL_REVIEW_PROMPT.md`（新会话独立终审三态结论）、`README.md`、`task-contract.example.yaml`（按真实 main SHA 校验通过）。
 - [ ] 执行 Agent 接入：在 baseline-green 分支上写第一个功能
 
 ### 下一步（从全绿基线继续）
@@ -152,7 +169,7 @@
 3. ~~修正真实 CI 基准 bug~~ **已完成**（`Export Base Commit` 独立 step）。
 4. ~~补跑真正全绿的干净业务 PR~~ **已完成**（PR #7 AST 空测试拦截、PR #12 全绿 + 证据包完整并合入 main `6751f94`）。
 5. ~~配置分支保护~~ **已完成**（public + classic branch protection，GH006 实测；Code Owners 强审待独立终审身份后再开）。
-6. 进入主控 Agent（AI1）原型：对话→出契约→独立终审；执行 Agent 接入后按完整流水线跑第一个真实功能。
+6. AI1 原型已落盘 `.memsearch/ai1/`（v0，`.gitignore` 忽略，不改信任根）；下一步按此契约走一次完整流水线（AI1 出契约→人审批→执行 Agent 写第一个真实功能→CI 全绿→独立新会话 AI1 终审）。若要正式入库 `ai1/`，需一次 bootstrap 同步更新 manifest、`workflow` 的 `CHANGED_CORE` 与 `contract.yaml` 的 `forbidden_files`。
 7. 历史参考：PR #2（信任根基线）、PR #3（全绿业务 PR，main `841f0eb`）、PR #4（CRLF 修复）、PR #5（requirements 恢复）均已合入；对抗实测 PR #6–#10 保留为验证证据，不合并；`.memsearch/PR描述草稿.md` 为 PR #2 的草稿，已完成使命。
 
 改动 `scripts/gate_check.sh` / `.github/workflows/gate_check.yml` / `contract.yaml` 等核心文件后必须同步重算 `manifest.json`；**PR 修改核心文件时 `Restore & Verify Trust Root` 会直接拒绝，且 main 分支保护会挡住直推**——正确流程是「临时删 main 保护 → 推 bootstrap commit → 重建保护 → 用普通业务 PR 验证」（见 §8 自举悖论）。
@@ -186,6 +203,7 @@
 - **契约范围不含文档（2026-12-28 实证）**：`contract.yaml` `allowed_files` 原本只有 `src/*.py`、`tests/*.py`，因此 PR #11 仅改 `PROJECT.md` 也被 `gate_check.sh` 判「错误：修改了未授权文件: PROJECT.md」而失败（run `52219209606`），PR 已关闭。已通过 bootstrap 把 `PROJECT.md` 加入 `allowed_files` 并重算 manifest；`PROJECT.md` 是记忆锚点而非信任根（信任根仍由 manifest 保护 `contract.yaml` 本身）。
 - **Windows `core.autocrlf=true` + bash heredoc 行号陷阱**：`gate_check.sh` 被 Git 检出为 CRLF 后，内嵌 python heredoc 读文件行号与 diff 新增行号错位，AST 检测失灵；须确保脚本文件为 LF（UTF-8 无 BOM）再跑。
 - **AI 不能代替人触发真实 CI**：原会话末尾 AI 坦承「无法直接连接 GitHub 仓库去触发真实的 Actions 运行」，所贴「试跑日志」与「模拟 Artifact 文件列表」全部是沙盒内逻辑推演的模拟产物（导出 txt L7456-L7521），不能作为门禁验证证据；首次 CI 运行必须由人开 PR 完成（对应 §7 首个未勾选项）。
+- **DSH 设置选择（2026-12-29 核对源码）**：推理等级保持 `Default`（即 `Hy4.1 flash · 限时免费`），按会话级从下次请求生效，运行中步骤保留启动强度，换路由会让上游 KV Cache 失效；不开「智能体团队协作」——Team 只提供共享任务板与 4 个任务工具（每成员每请求固定 token 成本），不创建隔离工作区、不跨进程协调、`write_scopes` 仅提示不锁文件，与「终审靠独立新会话」冲突；用普通会话/子代理即可满足 AI1/AI2 分工。
 - **PAT 推 CI 文件必须带 `workflow` scope**：GitHub 明确拒绝 PAT 创建/更新 `.github/workflows/*`（报错原文见 §7 认证演进），勾 `workflow` scope 或改用 SSH 均可解。
 - **GitHub 443 修复链与噪音**：修复过程曾借助 hosts 映射 + FastGithub（后续 DSH「清理hosts中GitHub映射」会话已删除 hosts 备份、未动 FastGithub/DNS）；推送时的 `system-commandline-sentinel-files ... is denied` 是沙箱环境噪音，不阻断推送，勿据此误判失败。
 
