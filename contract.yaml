@@ -2,6 +2,7 @@
 allowed_files:
   - "src/*.py"
   - "tests/*.py"
+  - "PROJECT.md"
 
 dependency_files:
   - "requirements.txt"

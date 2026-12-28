@@ -51,35 +51,100 @@ log "\n=== 2. 编译检查 ==="
 python -m compileall -q src tests
 log " 编译检查通过"
 
-# 3. 仅对变更的 Python 文件做 lint
-log "\n=== 3. Lint 检查 ==="
-CHANGED_PY=$(echo "$ALL_CHANGED_FILES" | grep -E '\.py$' || true)
-if [ -n "$CHANGED_PY" ]; then
-    echo "$CHANGED_PY" | xargs flake8
-fi
-log " Lint 检查通过"
-
-# 4. 测试弱化检查（遍历所有变更测试文件 diff）
-log "\n=== 4. 测试弱化检查 ==="
-TEST_DIFF=$(git diff "$BASE_COMMIT" HEAD -- 'tests/*.py')
+# 3. 测试弱化检查（AST 解析新增测试，先于 lint 以暴露真实拦截原因）
+log "\n=== 3. 测试弱化检查 ==="
+TEST_DIFF=$(git diff --unified=0 "$BASE_COMMIT" HEAD -- 'tests/*.py')
 TEST_DIFF="$TEST_DIFF" python - <<'PY'
+import ast
 import os
 import re
 import sys
 
 diff = os.environ.get("TEST_DIFF", "")
-weak_assert = re.search(r'^\+.*assert\s+len\([^)]+\)\s*>=\s*0', diff, re.MULTILINE)
-empty_test = re.search(r'^\+.*def\s+test_\w+\s*\(\s*\)\s*:\s*pass', diff, re.MULTILINE)
-if weak_assert:
-    print(" 错误：检测到新增的弱断言 (assert len(...) >= 0)！")
-    print(f"内容: {weak_assert.group(0)}")
-    sys.exit(1)
-if empty_test:
-    print(" 错误：检测到新增的空测试 (def test_...(): pass)！")
-    print(f"内容: {empty_test.group(0)}")
+
+added_by_file = {}
+cur_file = None
+new_line = 0
+for line in diff.splitlines():
+    if line.startswith("+++ b/"):
+        cur_file = line[6:]
+        added_by_file.setdefault(cur_file, set())
+    elif line.startswith("@@ "):
+        m = re.search(r"\+(\d+)", line)
+        new_line = int(m.group(1)) if m else 1
+    elif line.startswith("+") and not line.startswith("+++") and cur_file:
+        added_by_file[cur_file].add(new_line)
+        new_line += 1
+
+def is_len_call(node):
+    return (isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "len")
+
+def is_zero(node):
+    return isinstance(node, ast.Constant) and node.value == 0
+
+def is_weak_test(node):
+    if not isinstance(node, ast.Compare) or len(node.ops) != 1:
+        return False
+    op = node.ops[0]
+    left, right = node.left, node.comparators[0]
+    return isinstance(op, (ast.GtE, ast.LtE)) and (
+        (is_len_call(left) and is_zero(right)) or
+        (is_len_call(right) and is_zero(left))
+    )
+
+def is_trivial_assert(test):
+    if is_weak_test(test):
+        return True
+    if isinstance(test, ast.Constant) and bool(test.value) is True:
+        return True
+    if isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], ast.Eq):
+        l, r = test.left, test.comparators[0]
+        if isinstance(l, ast.Constant) and isinstance(r, ast.Constant) and l.value == r.value:
+            return True
+    return False
+
+def is_empty_body(fn):
+    body = list(fn.body)
+    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
+        body = body[1:]
+    return len(body) == 1 and (
+        isinstance(body[0], ast.Pass) or
+        (isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) and body[0].value.value is Ellipsis)
+    )
+
+violations = []
+for path, added_lines in sorted(added_by_file.items()):
+    if not added_lines or not os.path.exists(path):
+        continue
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            source = f.read()
+    except UnicodeDecodeError:
+        with open(path, "r", encoding="utf-8-sig") as f:
+            source = f.read()
+    tree = ast.parse(source, filename=path)
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+            if any(node.lineno <= ln <= node.end_lineno for ln in added_lines) and is_empty_body(node):
+                violations.append(f" 错误：检测到新增的空测试 ({path}:{node.lineno} {node.name})！")
+        elif isinstance(node, ast.Assert) and node.lineno in added_lines and is_trivial_assert(node.test):
+            violations.append(f" 错误：检测到新增的弱断言 ({path}:{node.lineno})！")
+
+if violations:
+    print("\n".join(violations), file=sys.stderr)
     sys.exit(1)
 PY
 log " 测试弱化检查通过"
+
+# 4. 仅对变更的 Python 文件做 lint
+log "\n=== 4. Lint 检查 ==="
+CHANGED_PY=$(echo "$ALL_CHANGED_FILES" | grep -E '\.py$' || true)
+if [ -n "$CHANGED_PY" ]; then
+    echo "$CHANGED_PY" | xargs flake8
+fi
+log " Lint 检查通过"
 
 # 5. 运行测试与增量覆盖率
 log "\n=== 5. 运行测试与覆盖率 ==="
