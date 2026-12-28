@@ -41,4 +41,4 @@ python ai1/validate_contract.py ai1/task-contract.example.yaml
 
 终审时把 `FINAL_REVIEW_PROMPT.md` 作为系统提示词，在**新会话**中连同 CI artifact `ai1-evidence-package` 一起提交。
 
-`task-contract.example.yaml` 的 `base_commit` 与 `manifest.json` 同步维护：main 前进后若需本地示例校验通过，用 `--base-commit <当前 main SHA>` 覆盖期望值，或按 bootstrap 流程更新这两个文件（示例契约仅作格式样例，不参与 CI 门禁）。
+`task-contract.example.yaml` 的 `base_commit` 是格式样例，校验器对示例文件跳过「与 main 一致」检查；真实任务契约必须按当前 main SHA 填写，否则 `validate_contract.py` 直接拒收。

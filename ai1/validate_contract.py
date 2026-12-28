@@ -156,14 +156,18 @@ def main() -> int:
 
     base = args.base_commit
     if base is None:
-        try:
-            base = subprocess.check_output(
-                ["git", "rev-parse", "origin/main"],
-                text=True,
-                stderr=subprocess.DEVNULL,
-            ).strip()
-        except (subprocess.CalledProcessError, FileNotFoundError):
+        # 示例契约仅作格式样例，不绑定到 main tip；真实任务契约必须对齐 main。
+        if args.contract.name == "task-contract.example.yaml":
             base = None
+        else:
+            try:
+                base = subprocess.check_output(
+                    ["git", "rev-parse", "origin/main"],
+                    text=True,
+                    stderr=subprocess.DEVNULL,
+                ).strip()
+            except (subprocess.CalledProcessError, FileNotFoundError):
+                base = None
     errors = validate(args.contract, args.governance, base)
     if errors:
         for e in errors:
