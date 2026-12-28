@@ -8,7 +8,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # noqa: E402
 
 from src.calculator import (  # noqa: E402
-    add, divide, multiply, quadruple, quintuple, sextuple, triple,
+    add, divide, multiply, quadruple, quintuple, septuple, sextuple, triple,
 )
 
 
@@ -54,3 +54,9 @@ def test_sextuple():
     assert sextuple(2) == 12
     assert sextuple(0) == 0
     assert sextuple(-3) == -18
+
+
+def test_septuple():
+    assert septuple(2) == 14
+    assert septuple(0) == 0
+    assert septuple(-3) < 0
