@@ -21,3 +21,8 @@ def multiply(left: int, right: int) -> int:
 def triple(value: int) -> int:
     """Return three times an integer."""
     return value * 3
+
+
+def quadruple(value: int) -> int:
+    """Return four times an integer."""
+    return value * 4
