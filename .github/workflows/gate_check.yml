@@ -58,7 +58,10 @@ jobs:
           name: ai1-evidence-package
           path: ai1-evidence-package/
       - name: Check Gate Result
+        if: always()
         run: |
-          if [ "${{ steps.gate.outcome }}" == "failure" ]; then
+          GATE_OUTCOME="${{ steps.gate.outcome }}"
+          if [ "$GATE_OUTCOME" != "success" ]; then
+            echo "错误：门禁未通过（gate outcome=$GATE_OUTCOME）"
             exit 1
           fi
