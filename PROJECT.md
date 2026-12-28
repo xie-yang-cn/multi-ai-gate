@@ -30,7 +30,7 @@
 | 3 | 首次真实 CI 验证 | ✅ | PR #3 全绿（run `52162783447`，4 passed，增量覆盖率 100%），合入 main `841f0eb` |
 | 4 | 修门禁缺陷跑全绿 PR | ✅ | PR #4 CRLF 修复、PR #5 恢复 requirements.txt；后由 `6ce3a18` 补 AST 检测与基准修复，PR #12 全绿+证据包完整合入 `6751f94` |
 | 5 | 锁死合并边界 | ✅ | 仓库转 public + main 分支保护（PR + `gate-check` required + Do not allow bypassing；Required approvals 关，避免单人自锁），GH006 直推被拒实测 |
-| 6 | 对抗实测 → AI1 → AI2 | ✅ | 对抗 PR #6–#10 已跑完（弱断言/空测试/越权/依赖均按预期红，AST 真机命中 run `52165656030`/`52219884798`）；门禁三处修复已推入 main `6ce3a18`；**AI1 协议 v0.2 已正式入库**（仓库根 `ai1/`，5 文件纳入 manifest 8 项信任根，main `c4c4ce5` bootstrap）：契约 `human_card` 人话审批卡 + 校验器禁用技术术语 + 终审人话结论卡 + 附录三态明细；**端到端实跑闭环**：`add-quadruple` 契约人审通过 → PR #15 CI 全绿 run `52365512811` → 独立新会话终审「通过」→ 人拍板合并 main `efab77e`。剩余可选：独立终审身份开启 Code Owners 强审、AI2 编排器与低权限 token 落地 |
+| 6 | 对抗实测 → AI1 → AI2 | ✅ | 对抗 PR #6–#10 已跑完（弱断言/空测试/越权/依赖均按预期红，AST 真机命中 run `52165656030`/`52219884798`）；门禁三处修复已推入 main `6ce3a18`；**AI1 协议 v0.2 已正式入库**（仓库根 `ai1/`，5 文件纳入 manifest 8 项信任根，main `c4c4ce5` bootstrap）：契约 `human_card` 人话审批卡 + 校验器禁用技术术语 + 终审人话结论卡 + 附录三态明细；**AI1 端到端实跑闭环**：`add-quadruple` 契约人审通过 → PR #15 CI 全绿 run `52365512811` → 独立新会话终审「通过」→ 人拍板合并 main `efab77e`；**AI2 执行外壳与编排冒烟闭环**：选定 `codex exec`（`dsh headless` 与本机 8326 网关协议不兼容），`D:\DSH\ai2-orchestrator\run.py` 驱动 `quintuple` 契约 → PR #21 CI 全绿 run `52389993638` → 独立新会话终审「通过」→ 人拍板合并 main `95d5675`。剩余可选：独立终审身份开启 Code Owners 强审、AI2 低权限 token 落地 |
 
 第 6 阶段闭环路径已验证：`AI1 出契约（人话卡）→ 人审批 → 执行 Agent 写第一个真实功能 → CI 全绿并产出证据包 → 独立新会话 AI1 终审（人话结论卡）→ 人拍板合并`。
 
@@ -160,7 +160,8 @@
 - [x] **「全绿业务 PR + 证据包完整」组合实测通过**：PR #12 `feat/add-triple-clean`（`165b46a` + `a4ab539`），run `52220518154` / job `161485099586` **Success in 24s**：`Base Commit: 86685fa...`、范围/编译/AST/Lint 全通过、5 passed、diff-cover `src/calculator.py (100%)` Total 2 lines Missing 0、Artifacts 1；`gh pr merge 12 --merge` 合入 main `6751f94`（git 合并提交）。PR #12 首跑因测试文件 import 在 `sys.path.insert` 后触发 flake8 E402 失败，加 `# noqa: E402` 修正。
 - [x] **5 个对抗小任务实测（PR #6–#10）**：弱断言/范围外/依赖变更均按预期红；空测试单行正则放行（已证实已知边界）；证据包上传链路已验证（6 个文件齐全，`if: always()` 生效），但「干净业务变更全绿 + 证据包完整」组合待补测。暴露待修缺陷：① 追加代码时 flake8 E302 先于语义检查触发，掩盖真实拦截原因；② **真实 CI 基准 bug**：`.github/workflows/gate_check.yml:42` 在 `Run Gate Check` 同一步写 `$GITHUB_ENV` 并立即跑 `gate_check.sh`；GitHub 语义是「创建变量的那一步读不到新值」，故本步 `$BASE_COMMIT` 为空、`$BASE_SHA` 未设置，`gate_check.sh:3` 回退到 `origin/main`，日志打印 `Base Commit: origin/main`，且第 1/4/5 步的 diff 与 `diff-cover --compare-branch` 全部以 `origin/main` 为基准。这 5 个 PR 的 base 恰好等于当时 `origin/main`（`3d8e826`），结果仍有效；但 main 前进后，base 落后的 PR 会用错基准。
 - [x] **AI1 协议 v0.2 正式入库（main `c4c4ce5`，bootstrap）**：由 `.memsearch/ai1/` 提升到仓库根 `ai1/`：CONTRACT_PROMPT.md（对话→人话审批卡+任务契约）、validate_contract.py（机器校验+禁用技术术语+示例契约豁免 main-tip 校验，flake8 0）、FINAL_REVIEW_PROMPT.md（新会话独立终审人话结论卡+附录三态明细）、README.md、task-contract.example.yaml。同步把 5 文件加入 `scripts/generate_manifest.py` / `manifest.json`（8 哈希）、workflow `CHANGED_CORE` 与恢复列表、`contract.yaml` `forbidden_files`；`.gitignore` 忽略运行证据 `ai1-evidence-package/` 与实例契约 `ai1/task-contract.*.yaml`；本地 flake8/pytest/manifest/契约校验全通过。执行 `gh api -X DELETE .../branches/main/protection` 临时删保护 → 推入 main → API 重建经典保护（`enforce_admins=true`、`strict=true`、`contexts=["gate-check"]`、`required_approving_review_count=0`）→ 空 commit 直推实测 `GH006` 拦截成功并 `git reset --hard origin/main` 回滚。PROJECT.md 本轮同步经 PR #18 全绿 run `52369177815` 合入 main `72aeb95`。
-- [ ] AI2 编排器与低权限 token 落地（执行 Agent 已由 PR #15 完成首个真实功能 `quadruple`，编排层尚未独立实现）
+- [x] **AI2 执行外壳选定并端到端冒烟通过**：`dsh headless` 走 Anthropic Messages 协议，本机 8326 网关仅提供 OpenAI Chat Completions（`/v1/messages` 等 404、强塞 `DEEPSEEK_API_KEY` 仍 401）；既有 `codex exec` 配置秒通，故分工定为「AI1/终审用 DSH、AI2 写码用 Codex」。编排器 `D:\DSH\ai2-orchestrator\run.py`（读任务契约 → `validate_contract.py` → 核对 `base_commit` → 建隔离分支 → `codex exec --json -s workspace-write -c approval_policy="never"` → 留证据，默认 dry-run）；契约 `.memsearch/ai1/task-contract.ai2-smoke.yaml`（`quintuple(x)`）→ 提交 `cdd49db` → PR #21 CI run `52389993638` 全绿（17s、7 passed、diff-cover 100%）→ 独立新会话终审「通过」→ 人拍板合并 main `95d5675`。
+- [ ] AI2 低权限 token 落地（自动循环跑通后配置 PAT 仅 Contents: Read + Pull requests: Read & Write）
 
 ### 下一步（从全绿基线继续）
 
@@ -170,7 +171,8 @@
 4. ~~补跑真正全绿的干净业务 PR~~ **已完成**（PR #7 AST 空测试拦截、PR #12 全绿 + 证据包完整并合入 main `6751f94`）。
 5. ~~配置分支保护~~ **已完成**（public + classic branch protection，GH006 实测；Code Owners 强审待独立终审身份后再开）。
 6. ~~AI1 原型与端到端实跑~~ **已完成**（v0.2 已正式入库 `ai1/`，main `c4c4ce5`）：`human_card` 六句人话审批卡 + `validate_contract.py` 禁技术术语（示例契约豁免 main-tip 校验）+ `FINAL_REVIEW_PROMPT.md` 终审人话结论卡（正文四句 +「合并/不合并」，附录留档三态明细）+ 证据包补 CI 全量日志作信任根/覆盖率凭据。**实跑记录**：契约 `add-quadruple` 人话卡审批通过 → 执行 `src/calculator.py` 加 `quadruple` 与测试 → PR #15 CI run `52365512811` 全绿（6 passed、增量覆盖率 100%）→ 独立新会话终审先判「证据不足需补充」（证据包缺 coverage.xml 与数值明细），补 `ci_job.log` 后复核「通过」→ 人拍板合并 main `efab77e`。正式入库是一次 bootstrap：删除 main 保护 → 同步 manifest 8 哈希 / `CHANGED_CORE` / `forbidden_files` 推入 main → 重建保护并 GH006 复核。运行证据（`.memsearch/ai1/evidence-pr15/`、`ai1-evidence-package/`）与实例契约仍被忽略，不入 Git。
-7. 历史参考：PR #2（信任根基线）、PR #3（全绿业务 PR，main `841f0eb`）、PR #4（CRLF 修复）、PR #5（requirements 恢复）均已合入；对抗实测 PR #6–#10 保留为验证证据，不合并；`.memsearch/PR描述草稿.md` 为 PR #2 的草稿，已完成使命。
+7. ~~AI2 执行外壳与编排冒烟~~ **已完成**（详见 checklist）：`D:\DSH\ai2-orchestrator\run.py` + 契约驱动 `codex exec`，PR #21 CI 全绿 + 独立新会话终审「通过」+ 人批准合并 main `95d5675`。
+8. 历史参考：PR #2（信任根基线）、PR #3（全绿业务 PR，main `841f0eb`）、PR #4（CRLF 修复）、PR #5（requirements 恢复）均已合入；对抗实测 PR #6–#10 保留为验证证据，不合并；`.memsearch/PR描述草稿.md` 为 PR #2 的草稿，已完成使命。
 
 改动 `scripts/gate_check.sh` / `.github/workflows/gate_check.yml` / `contract.yaml` 等核心文件后必须同步重算 `manifest.json`；**PR 修改核心文件时 `Restore & Verify Trust Root` 会直接拒绝，且 main 分支保护会挡住直推**——正确流程是「临时删 main 保护 → 推 bootstrap commit → 重建保护 → 用普通业务 PR 验证」（见 §8 自举悖论）。
 
