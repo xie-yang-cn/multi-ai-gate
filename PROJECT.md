@@ -2,7 +2,7 @@
 
 > 本文件是「多 AI 协作」项目的跨会话记忆锚点。
 > **任何新会话 / 换任何模型，第一句话先让它读这个文件**，上下文即可恢复。
-> 最后更新：2026-12-29 02:45（新增 **§0 六阶段总览对照表**，与早期会话进度表口径对齐并标注过时项；AI1 原型 v0 已落 `.memsearch/ai1/`，§8 补录 DSH 设置结论。前序实测：AST 空测试拦截在 GitHub 真机命中；干净业务 PR #12 全绿 + 证据包完整并合入 main `6751f94`；初稿整理自会话导出全文 `AI协作场景方案-20261223041106.txt`，实测 10368 行 / 310,922 字符 / 450,901 字节，UTF-8，PowerShell .NET 口径；2026-12-25 已判读原会话导出截图 25 张——txt/PDF 导出均不含图片，直链取自千问分享页——增量补录进 §1/§6/§7/§8；2026-12-27 Codex 桌面端按开工提示词完成 CI 信任根加固）
+> 最后更新：2026-12-29 03:07（**修复铁律一被破的协议缺陷**：AI1 契约新增 `human_card` 六句人话审批卡并由校验器强制禁用技术术语，人审批只看六句人话；§0 六阶段总览已通过 PR #14 同步 GitHub，main HEAD `5e87f85`；AI1 协议 v0 落 `.memsearch/ai1/`，§8 补录 DSH 设置结论。前序实测：AST 空测试拦截在 GitHub 真机命中；干净业务 PR #12 全绿 + 证据包完整并合入 main `6751f94`；初稿整理自会话导出全文 `AI协作场景方案-20261223041106.txt`，实测 10368 行 / 310,922 字符 / 450,901 字节，UTF-8，PowerShell .NET 口径；2026-12-25 已判读原会话导出截图 25 张——txt/PDF 导出均不含图片，直链取自千问分享页——增量补录进 §1/§6/§7/§8；2026-12-27 Codex 桌面端按开工提示词完成 CI 信任根加固）
 
 ---
 
@@ -30,7 +30,7 @@
 | 3 | 首次真实 CI 验证 | ✅ | PR #3 全绿（run `52162783447`，4 passed，增量覆盖率 100%），合入 main `841f0eb` |
 | 4 | 修门禁缺陷跑全绿 PR | ✅ | PR #4 CRLF 修复、PR #5 恢复 requirements.txt；后由 `6ce3a18` 补 AST 检测与基准修复，PR #12 全绿+证据包完整合入 `6751f94` |
 | 5 | 锁死合并边界 | ✅ | 仓库转 public + main 分支保护（PR + `gate-check` required + Do not allow bypassing；Required approvals 关，避免单人自锁），GH006 直推被拒实测 |
-| 6 | 对抗实测 → AI1 → AI2 | 🟡 | 对抗 PR #6–#10 已跑完（弱断言/空测试/越权/依赖均按预期红，AST 真机命中 run `52165656030`/`52219884798`）；**门禁三处修复已推入 main `6ce3a18`**（旧截图「待推」已过时）；**AI1 协议 v0 已完成**（`.memsearch/ai1/`，契约提示词+机器校验器+独立终审提示词，正反用例通过）；**AI2 执行接入与端到端实跑未做** |
+| 6 | 对抗实测 → AI1 → AI2 | 🟡 | 对抗 PR #6–#10 已跑完（弱断言/空测试/越权/依赖均按预期红，AST 真机命中 run `52165656030`/`52219884798`）；**门禁三处修复已推入 main `6ce3a18`**（旧截图「待推」已过时）；**AI1 协议 v0.1 已完成**（`.memsearch/ai1/`，契约提示词+`human_card` 人话审批卡+机器校验器+独立终审提示词，正反用例通过；§0 总览经 PR #14 同步 main `5e87f85`）；**AI2 执行接入与端到端实跑未做** |
 
 第 6 阶段剩余闭环：`AI1 出契约 → 人审批 → 执行 Agent 写第一个真实功能 → CI 全绿并产出证据包 → 独立新会话 AI1 终审 → 人拍板合并`。
 
@@ -169,7 +169,7 @@
 3. ~~修正真实 CI 基准 bug~~ **已完成**（`Export Base Commit` 独立 step）。
 4. ~~补跑真正全绿的干净业务 PR~~ **已完成**（PR #7 AST 空测试拦截、PR #12 全绿 + 证据包完整并合入 main `6751f94`）。
 5. ~~配置分支保护~~ **已完成**（public + classic branch protection，GH006 实测；Code Owners 强审待独立终审身份后再开）。
-6. AI1 原型已落盘 `.memsearch/ai1/`（v0，`.gitignore` 忽略，不改信任根）；下一步按此契约走一次完整流水线（AI1 出契约→人审批→执行 Agent 写第一个真实功能→CI 全绿→独立新会话 AI1 终审）。若要正式入库 `ai1/`，需一次 bootstrap 同步更新 manifest、`workflow` 的 `CHANGED_CORE` 与 `contract.yaml` 的 `forbidden_files`。
+6. AI1 原型已落盘 `.memsearch/ai1/`（v0.1，`.gitignore` 忽略，不改信任根；新增 `human_card` 六句人话审批卡，由 `validate_contract.py` 强制校验禁用技术术语，人审批只看六句人话、机器字段收进附录，修复「人要翻译契约」的铁律一违规）；下一步按此契约走一次完整流水线（AI1 出契约→**人看人话卡审批**→执行 Agent 写第一个真实功能→CI 全绿→独立新会话 AI1 终审）。若要正式入库 `ai1/`，需一次 bootstrap 同步更新 manifest、`workflow` 的 `CHANGED_CORE` 与 `contract.yaml` 的 `forbidden_files`。
 7. 历史参考：PR #2（信任根基线）、PR #3（全绿业务 PR，main `841f0eb`）、PR #4（CRLF 修复）、PR #5（requirements 恢复）均已合入；对抗实测 PR #6–#10 保留为验证证据，不合并；`.memsearch/PR描述草稿.md` 为 PR #2 的草稿，已完成使命。
 
 改动 `scripts/gate_check.sh` / `.github/workflows/gate_check.yml` / `contract.yaml` 等核心文件后必须同步重算 `manifest.json`；**PR 修改核心文件时 `Restore & Verify Trust Root` 会直接拒绝，且 main 分支保护会挡住直推**——正确流程是「临时删 main 保护 → 推 bootstrap commit → 重建保护 → 用普通业务 PR 验证」（见 §8 自举悖论）。
