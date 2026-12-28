@@ -170,7 +170,7 @@
 2. ~~检查顺序优化~~ **已完成**（步骤 3 测试弱化检查、步骤 4 Lint 检查）。
 3. ~~修正真实 CI 基准 bug~~ **已完成**（`Export Base Commit` 独立 step）。
 4. ~~补跑真正全绿的干净业务 PR~~ **已完成**（PR #7 AST 空测试拦截、PR #12 全绿 + 证据包完整并合入 main `6751f94`）。
-5. ~~配置分支保护~~ **已完成**（public + classic branch protection，GH006 实测；Code Owners 强审待独立终审身份后再开）。
+5. ~~配置分支保护~~ **已完成**（public + classic branch protection，GH006 实测；按既定决定不开 Code Owners 强审，终审靠独立新会话 AI1 + 人拍板）。
 6. ~~AI1 原型与端到端实跑~~ **已完成**（v0.2 已正式入库 `ai1/`，main `c4c4ce5`）：`human_card` 六句人话审批卡 + `validate_contract.py` 禁技术术语（示例契约豁免 main-tip 校验）+ `FINAL_REVIEW_PROMPT.md` 终审人话结论卡（正文四句 +「合并/不合并」，附录留档三态明细）+ 证据包补 CI 全量日志作信任根/覆盖率凭据。**实跑记录**：契约 `add-quadruple` 人话卡审批通过 → 执行 `src/calculator.py` 加 `quadruple` 与测试 → PR #15 CI run `52365512811` 全绿（6 passed、增量覆盖率 100%）→ 独立新会话终审先判「证据不足需补充」（证据包缺 coverage.xml 与数值明细），补 `ci_job.log` 后复核「通过」→ 人拍板合并 main `efab77e`。正式入库是一次 bootstrap：删除 main 保护 → 同步 manifest 8 哈希 / `CHANGED_CORE` / `forbidden_files` 推入 main → 重建保护并 GH006 复核。运行证据（`.memsearch/ai1/evidence-pr15/`、`ai1-evidence-package/`）与实例契约仍被忽略，不入 Git。
 7. ~~AI2 执行外壳与编排冒烟~~ **已完成**（详见 checklist）：`D:\DSH\ai2-orchestrator\run.py` + 契约驱动 `codex exec`，PR #21 CI 全绿 + 独立新会话终审「通过」+ 人批准合并 main `95d5675`；`--publish` 自动推分支开 PR 已由 PR #24 全链路验证（CI 全绿 → 独立新会话 AI1 终审通过 → 人拍板合并 main `b525aa7`）。
 8. 历史参考：PR #2（信任根基线）、PR #3（全绿业务 PR，main `841f0eb`）、PR #4（CRLF 修复）、PR #5（requirements 恢复）均已合入；对抗实测 PR #6–#10 保留为验证证据，不合并；`.memsearch/PR描述草稿.md` 为 PR #2 的草稿，已完成使命。
