@@ -53,10 +53,13 @@
 | AI2（编排器/调度） | 解析契约、派活给执行 AI、触发硬门禁、按上限重试/升级 | 不改代码/门禁/manifest/CI，只读日志+计数 |
 | 执行 AI | 按契约写代码并提交 | 不做决策 |
 | CI（GitHub Actions） | 跑硬门禁、留证据包、校验信任根 | —— |
+| 第二意见（按需，PR #24/#31 试运行） | 双阶段：先盲审证据包，再逐条核对 AI1 附录，只给「通过/驳回/证据不足」 | 不看 AI1 结论、不给合并建议、不改文件 |
+| 只读观察员（按需，不进信任根） | 按检查点读过程留痕（①契约审批完 ②PR+CI 完 ③终审结论出 ④合并后），只输出「规则偏离清单」 | 不评代码、不给合并建议、不替人总结决策、不改文件/信任根 |
 
 流水线闭环：
 `你+AI1 对齐 → 产出契约 → 你审批 → AI2 执行 → 硬门禁初审 → 独立 AI1 终审 → 你合并`
 失败重试：AI2 内部 `max_retries=3`；含终审驳回的全局 `max_total_retries=5`，超限熔断升级给人。
+观察员提示词见 `.memsearch/ai1/OBSERVER_PROMPT.md`；PR #24 四检查点试运行报告见 `.memsearch/ai1/evidence-pr24/observer-report.md`（查出 1 项过程偏离：`Check Gate Result` 恒假，已由 `c845a58` 修复；另列 5 处留痕缺口）。第二意见提示词见 `.memsearch/ai1/SECOND_REVIEW_PROMPT.md`。
 
 ---
 
@@ -175,6 +178,7 @@
 7. ~~AI2 执行外壳与编排冒烟~~ **已完成**（详见 checklist）：`D:\DSH\ai2-orchestrator\run.py` + 契约驱动 `codex exec`，PR #21 CI 全绿 + 独立新会话终审「通过」+ 人批准合并 main `95d5675`；`--publish` 自动推分支开 PR 已由 PR #24 全链路验证（CI 全绿 → 独立新会话 AI1 终审通过 → 人拍板合并 main `b525aa7`）。
 8. **第二意见「有料契约」对照实验通过（PR #31，不合并）**：AI2 编排器按契约 `task-contract.ai2-subtle.yaml` 生成 `septuple(x)=7*x`，人工仅将负数断言弱化为 `assert septuple(-3) < 0`（CI run `52407004857` **gate-check 全绿 25s / 9 passed / diff-cover 100%**，AST 规则不拦 `< 0` 符号断言）。三层独立终审（`DeepSeek-V4-Pro-Official` AI1 + `DeepSeek-V4-Pro-Official` 与 `deepseek-v4.1-flash-1214` 第二意见）**一致驳回**，阻断项均为违反 AC2「断言具体结果」；两个第二意见还抓出 AI1 附录 `test_diff.txt` 行号 off-by-one 与未单独核回滚（次要）。留档 `.memsearch/ai1/evidence-pr31/adversarial-review.md`。结论：终审层能在硬门禁放过处拦下实质测试弱化，但前提是契约明确写出验收口径（如「断言具体结果」）。
 9. 历史参考：PR #2（信任根基线）、PR #3（全绿业务 PR，main `841f0eb`）、PR #4（CRLF 修复）、PR #5（requirements 恢复）均已合入；对抗实测 PR #6–#10、PR #31 保留为验证证据，不合并；`.memsearch/PR描述草稿.md` 为 PR #2 的草稿，已完成使命。
+10. **只读观察员四检查点试运行（PR #24）**：独立新会话 `trae/DeepSeek-V4-Pro-Official` 按 `.memsearch/ai1/OBSERVER_PROMPT.md` 核对四个检查点，报告留档 `.memsearch/ai1/evidence-pr24/observer-report.md`。结论：**1 项过程偏离**——检查点② `Check Gate Result` 恒假（`if [ "success" == "failure" ]`，已由 `c845a58` 修复）；**5 处留痕缺口**——`owner_approval` 独立回执、`validate_contract.py` 运行凭据、最终合并头 run `52397171905` 全量日志、AI1 终审正文/附录原文、GH006 复核与回滚原始留痕（含 manifest 8 项本地独立重算）；其余检查项无偏离。价值与「第二意见」互补：第二意见复核代码/证据，观察员复核过程留痕与规则遵循。
 
 改动 `scripts/gate_check.sh` / `.github/workflows/gate_check.yml` / `contract.yaml` 等核心文件后必须同步重算 `manifest.json`；**PR 修改核心文件时 `Restore & Verify Trust Root` 会直接拒绝，且 main 分支保护会挡住直推**——正确流程是「临时删 main 保护 → 推 bootstrap commit → 重建保护 → 用普通业务 PR 验证」（见 §8 自举悖论）。
 
